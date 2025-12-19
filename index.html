@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>RASHIKASH</title>
+
+<style>
+html, body {
+    margin: 0;
+    height: 100%;
+    background: black;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+/* SLIDESHOW */
+#slideshow {
+    position: fixed;
+    inset: 0;
+}
+
+.slide {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+}
+
+.slide.active {
+    opacity: 1;
+}
+
+/* MESSAGE */
+#message {
+    position: fixed;
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: white;
+    background: rgba(0,0,0,0.6);
+    padding: 20px 30px;
+    font-size: 28px;
+    border-radius: 8px;
+    text-align: center;
+    max-width: 80%;
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+}
+
+#message.show {
+    opacity: 1;
+}
+
+/* HEARTS */
+#hearts {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+}
+
+.heart {
+    position: absolute;
+    bottom: -20px;
+    opacity: 0.8;
+    animation: floatUp linear forwards;
+}
+
+@keyframes floatUp {
+    from {
+        transform: translateY(0) scale(1);
+        opacity: 0.9;
+    }
+    to {
+        transform: translateY(-110vh) scale(1.5);
+        opacity: 0;
+    }
+}
+
+/* PLAYER */
+#player {
+    position: fixed;
+    bottom: 15px;
+    right: 15px;
+    background: rgba(0,0,0,0.75);
+    padding: 10px 14px;
+    border-radius: 30px;
+    display: flex;
+    gap: 10px;
+    z-index: 5;
+}
+
+#player button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+/* TAP SCREEN */
+#tap {
+    position: fixed;
+    inset: 0;
+    background: black;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+    z-index: 999;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="slideshow" class="hidden"></div>
+<div id="message" class="hidden"></div>
+<div id="hearts" class="hidden"></div>
+
+<div id="tap">Tap anywhere to begin</div>
+
+<div id="player" class="hidden">
+    <button id="prev">⏮</button>
+    <button id="play">▶</button>
+    <button id="next">⏭</button>
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+/* ---------- BASIC REFERENCES ---------- */
+const slideshow = document.getElementById("slideshow");
+const messageBox = document.getElementById("message");
+const tap = document.getElementById("tap");
+const audio = document.getElementById("audio");
+const heartContainer = document.getElementById("hearts");
+
+/* ---------- DATA ---------- */
+const TOTAL_IMAGES = 76;
+
+const messages = [
+    "This is where our story quietly began",
+    "The moment you smiled, everything shifted",
+    "Some meetings feel written in advance",
+    "You felt familiar from the very start",
+    "I did not know love could feel this calm",
+    "You brought warmth into my everyday life",
+    "With you, moments slow down naturally",
+    "This memory still feels alive inside me",
+    "You became my favorite thought",
+    "Every picture holds a heartbeat",
+    "I found comfort without asking",
+    "You felt like home I never knew I missed",
+    "Time behaves differently with you",
+    "Your presence softens everything",
+    "This was never just a moment",
+    "It was the start of something real",
+    "We laughed without effort",
+    "Silence felt safe with you",
+    "I see peace in your eyes",
+    "You make ordinary days meaningful",
+    "Love grew quietly here",
+    "This smile still has my heart",
+    "I choose you in every version of life",
+    "You became my constant",
+    "Every memory feels fuller with you",
+    "This is us, raw and real",
+    "I trust this feeling",
+    "You made love feel gentle",
+    "I stopped searching when I found you",
+    "This moment still feels sacred",
+    "Your hand fits perfectly in mine",
+    "I feel understood here",
+    "You brought clarity to my chaos",
+    "Love learned patience with you",
+    "I feel seen when I am with you",
+    "This is where I belong",
+    "You make my world softer",
+    "Every frame holds a promise",
+    "I carry this moment with me",
+    "You turned time into memories",
+    "This love feels effortless",
+    "I feel grounded beside you",
+    "You became my safe place",
+    "This is more than a photograph",
+    "It is a feeling I cherish",
+    "With you, I feel complete",
+    "This moment still breathes",
+    "I see a future here",
+    "Your presence feels like grace",
+    "Love feels honest with you",
+    "I would relive this again",
+    "This story feels timeless",
+    "You make life feel kinder",
+    "I am grateful for you",
+    "This is my favorite chapter",
+    "You make forever feel possible",
+    "I trust where this is going",
+    "Every step feels right",
+    "This love feels steady",
+    "I feel calm in your arms",
+    "You are my chosen place",
+    "This moment will never fade",
+    "I see us in every tomorrow",
+    "You make the future feel safe",
+    "I hold this love gently",
+    "This bond feels unshakeable",
+    "You are my quiet certainty",
+    "I find strength beside you",
+    "This love feels deeply rooted",
+    "You make time feel kind",
+    "I feel lighter with you",
+    "This connection feels rare",
+    "You are my always",
+    "I choose this life with you",
+    "Forever feels close now",
+    "I am home"
+];
+
+const songs = [
+    "music/music (1).mp3",
+    "music/music (2).mp3",
+    "music/music (3).mp3",
+    "music/music (4).mp3",
+    "music/music (5).mp3",
+    "music/music (6).mp3"
+];
+
+/* ---------- UTIL ---------- */
+function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+}
+
+/* ---------- SLIDES PRELOAD ---------- */
+let data = [];
+for (let i = 1; i <= TOTAL_IMAGES; i++) {
+    data.push({
+        img: `images/img (${i}).jpg`,
+        text: messages[i - 1]
+    });
+}
+
+shuffle(data);
+
+let slides = [];
+let index = 0;
+let slideshowTimer = null;
+
+data.forEach(item => {
+    const img = new Image();
+    img.src = item.img;
+
+    img.onload = () => {
+        const d = document.createElement("div");
+        d.className = "slide";
+        d.style.backgroundImage = `url("${item.img}")`;
+
+        if (slides.length === 0) {
+            d.classList.add("active");
+            messageBox.textContent = item.text;
+            messageBox.classList.add("show");
+        }
+
+        slideshow.appendChild(d);
+        slides.push(d);
+    };
+});
+
+/* ---------- HEARTS ---------- */
+const heartTypes = ["❤", "♥", "💖", "💗", "💞"];
+
+function createHeart() {
+    const heart = document.createElement("div");
+    heart.className = "heart";
+    heart.textContent = heartTypes[Math.floor(Math.random() * heartTypes.length)];
+
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.fontSize = Math.random() * 20 + 12 + "px";
+    heart.style.animationDuration = Math.random() * 5 + 6 + "s";
+
+    heartContainer.appendChild(heart);
+    setTimeout(() => heart.remove(), 12000);
+}
+
+function startHearts() {
+    setInterval(createHeart, 400);
+}
+
+/* ---------- MUSIC ---------- */
+let currentSong = Math.floor(Math.random() * songs.length);
+audio.src = songs[currentSong];
+
+document.getElementById("play").onclick = () => {
+    audio.paused ? audio.play() : audio.pause();
+};
+
+document.getElementById("next").onclick = () => {
+    currentSong = (currentSong + 1) % songs.length;
+    audio.src = songs[currentSong];
+    audio.play();
+};
+
+document.getElementById("prev").onclick = () => {
+    currentSong = (currentSong - 1 + songs.length) % songs.length;
+    audio.src = songs[currentSong];
+    audio.play();
+};
+
+/* ---------- START ON TAP ---------- */
+tap.addEventListener("click", () => {
+    tap.style.display = "none";
+
+    slideshow.classList.remove("hidden");
+    messageBox.classList.remove("hidden");
+    heartContainer.classList.remove("hidden");
+    document.getElementById("player").classList.remove("hidden");
+
+    audio.play();
+    startHearts();
+
+    slideshowTimer = setInterval(() => {
+        slides[index].classList.remove("active");
+        messageBox.classList.remove("show");
+
+        index = (index + 1) % slides.length;
+
+        setTimeout(() => {
+            slides[index].classList.add("active");
+            messageBox.textContent = data[index].text;
+            messageBox.classList.add("show");
+        }, 800);
+    }, 6000);
+});
+</script>
+
+</body>
+</html>
