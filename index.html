@@ -13,10 +13,32 @@ html, body {
     font-family: Arial, sans-serif;
 }
 
+/* COLLAGE BACKGROUND */
+#collage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    opacity: 0.25;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-auto-rows: 180px;
+    filter: grayscale(20%);
+    overflow: hidden;
+}
+
+.collage-tile {
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    opacity: 1;
+    transition: opacity 1.5s ease-in-out;
+}
+
 /* SLIDESHOW */
 #slideshow {
     position: fixed;
     inset: 0;
+    z-index: 3;
 }
 
 .slide {
@@ -48,6 +70,7 @@ html, body {
     max-width: 80%;
     opacity: 0;
     transition: opacity 2s ease-in-out;
+    z-index: 4;
 }
 
 #message.show {
@@ -60,7 +83,7 @@ html, body {
     inset: 0;
     pointer-events: none;
     overflow: hidden;
-    z-index: 2;
+    z-index: 5;
 }
 
 .heart {
@@ -91,7 +114,7 @@ html, body {
     border-radius: 30px;
     display: flex;
     gap: 10px;
-    z-index: 5;
+    z-index: 6;
 }
 
 #player button {
@@ -124,6 +147,7 @@ html, body {
 
 <body>
 
+<div id="collage" class="hidden"></div>
 <div id="slideshow" class="hidden"></div>
 <div id="message" class="hidden"></div>
 <div id="hearts" class="hidden"></div>
@@ -136,10 +160,11 @@ html, body {
     <button id="next">⏭</button>
 </div>
 
-<audio id="audio"></audio>
+<audio id="audio" playsinline preload="auto"></audio>
 
 <script>
-/* ---------- BASIC REFERENCES ---------- */
+/* ---------- REFERENCES ---------- */
+const collage = document.getElementById("collage");
 const slideshow = document.getElementById("slideshow");
 const messageBox = document.getElementById("message");
 const tap = document.getElementById("tap");
@@ -245,7 +270,7 @@ function shuffle(arr) {
     }
 }
 
-/* ---------- SLIDES PRELOAD ---------- */
+/* ---------- BUILD DATA ---------- */
 let data = [];
 for (let i = 1; i <= TOTAL_IMAGES; i++) {
     data.push({
@@ -256,9 +281,47 @@ for (let i = 1; i <= TOTAL_IMAGES; i++) {
 
 shuffle(data);
 
+/* ---------- COLLAGE BUILD ---------- */
+let collageImages = [...data];
+shuffle(collageImages);
+
+const tileSize = 180;
+const tilesNeeded = Math.ceil(
+    (window.innerWidth * window.innerHeight) / (tileSize * tileSize)
+);
+
+let collageTiles = [];
+
+for (let i = 0; i < tilesNeeded; i++) {
+    const tile = document.createElement("div");
+    tile.className = "collage-tile";
+    tile.style.backgroundImage = `url("${collageImages[i % collageImages.length].img}")`;
+    collage.appendChild(tile);
+    collageTiles.push(tile);
+}
+
+/* ---------- COLLAGE ANIMATION ---------- */
+function animateCollageTile(tile) {
+    setTimeout(() => {
+        tile.style.opacity = 0;
+
+        setTimeout(() => {
+            const randomImage = collageImages[Math.floor(Math.random() * collageImages.length)];
+            tile.style.backgroundImage = `url("${randomImage.img}")`;
+            tile.style.opacity = 1;
+            animateCollageTile(tile);
+        }, 1500);
+
+    }, Math.random() * 5000 + 3000); // 3–8 seconds
+}
+
+function startCollageAnimation() {
+    collageTiles.forEach(tile => animateCollageTile(tile));
+}
+
+/* ---------- SLIDES PRELOAD ---------- */
 let slides = [];
 let index = 0;
-let slideshowTimer = null;
 
 data.forEach(item => {
     const img = new Image();
@@ -287,11 +350,9 @@ function createHeart() {
     const heart = document.createElement("div");
     heart.className = "heart";
     heart.textContent = heartTypes[Math.floor(Math.random() * heartTypes.length)];
-
     heart.style.left = Math.random() * 100 + "vw";
     heart.style.fontSize = Math.random() * 20 + 12 + "px";
     heart.style.animationDuration = Math.random() * 5 + 6 + "s";
-
     heartContainer.appendChild(heart);
     setTimeout(() => heart.remove(), 12000);
 }
@@ -303,6 +364,7 @@ function startHearts() {
 /* ---------- MUSIC ---------- */
 let currentSong = Math.floor(Math.random() * songs.length);
 audio.src = songs[currentSong];
+audio.volume = 1.0;
 
 document.getElementById("play").onclick = () => {
     audio.paused ? audio.play() : audio.pause();
@@ -322,28 +384,33 @@ document.getElementById("prev").onclick = () => {
 
 /* ---------- START ON TAP ---------- */
 tap.addEventListener("click", () => {
-    tap.style.display = "none";
+    audio.play().then(() => {
 
-    slideshow.classList.remove("hidden");
-    messageBox.classList.remove("hidden");
-    heartContainer.classList.remove("hidden");
-    document.getElementById("player").classList.remove("hidden");
+        tap.style.display = "none";
 
-    audio.play();
-    startHearts();
+        collage.classList.remove("hidden");
+        slideshow.classList.remove("hidden");
+        messageBox.classList.remove("hidden");
+        heartContainer.classList.remove("hidden");
+        document.getElementById("player").classList.remove("hidden");
 
-    slideshowTimer = setInterval(() => {
-        slides[index].classList.remove("active");
-        messageBox.classList.remove("show");
+        startHearts();
+        startCollageAnimation();
 
-        index = (index + 1) % slides.length;
+        setInterval(() => {
+            slides[index].classList.remove("active");
+            messageBox.classList.remove("show");
 
-        setTimeout(() => {
-            slides[index].classList.add("active");
-            messageBox.textContent = data[index].text;
-            messageBox.classList.add("show");
-        }, 800);
-    }, 6000);
+            index = (index + 1) % slides.length;
+
+            setTimeout(() => {
+                slides[index].classList.add("active");
+                messageBox.textContent = data[index].text;
+                messageBox.classList.add("show");
+            }, 800);
+        }, 6000);
+
+    });
 });
 </script>
 
