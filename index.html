@@ -384,6 +384,7 @@ document.getElementById("prev").onclick = () => {
 
 /* ---------- START ON TAP ---------- */
 tap.addEventListener("click", () => {
+<<<<<<< HEAD
     audio.play().then(() => {
 
         tap.style.display = "none";
@@ -411,7 +412,41 @@ tap.addEventListener("click", () => {
         }, 6000);
 
     });
+=======
+
+    // 1️⃣ FIRST AND ONLY: start audio
+    audio.play().then(() => {
+
+        // 2️⃣ AFTER audio is allowed, start everything else
+        tap.style.display = "none";
+
+        slideshow.classList.remove("hidden");
+        messageBox.classList.remove("hidden");
+        heartContainer.classList.remove("hidden");
+        document.getElementById("player").classList.remove("hidden");
+
+        startHearts();
+
+        slideshowTimer = setInterval(() => {
+            slides[index].classList.remove("active");
+            messageBox.classList.remove("show");
+
+            index = (index + 1) % slides.length;
+
+            setTimeout(() => {
+                slides[index].classList.add("active");
+                messageBox.textContent = data[index].text;
+                messageBox.classList.add("show");
+            }, 800);
+        }, 6000);
+
+    }).catch(err => {
+        console.log("Mobile blocked audio, waiting for manual play", err);
+    });
+
+>>>>>>> 550205dea00f90075216fb54e122827ef0da364b
 });
+
 </script>
 
 </body>
