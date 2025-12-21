@@ -13,12 +13,22 @@ html, body {
     font-family: Arial, sans-serif;
 }
 
+
+/* ===== PATCH: Smooth slideshow fade-in ===== */
+
+
+#slideshow.ready {
+    opacity: 1;
+}
+
+
+
 /* COLLAGE BACKGROUND */
 #collage {
     position: fixed;
     inset: 0;
     z-index: 1;
-    opacity: 0.25;
+    opacity: 0.20;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     grid-auto-rows: 180px;
@@ -31,7 +41,7 @@ html, body {
     background-position: center;
     background-size: cover;
     opacity: 1;
-    transition: opacity 1.5s ease-in-out;
+    transition: opacity 2.5s ease-in-out;
 }
 
 /* SLIDESHOW */
@@ -39,6 +49,8 @@ html, body {
     position: fixed;
     inset: 0;
     z-index: 3;
+    opacity: 0;
+    transition: opacity 2.5s ease-in-out;
 }
 
 .slide {
@@ -152,7 +164,7 @@ html, body {
 <div id="message" class="hidden"></div>
 <div id="hearts" class="hidden"></div>
 
-<div id="tap">Tap anywhere to begin</div>
+<div id="tap">Click Karo Chikki ❤️</div>
 
 <div id="player" class="hidden">
     <button id="prev">⏮</button>
@@ -163,6 +175,12 @@ html, body {
 <audio id="audio" playsinline preload="auto"></audio>
 
 <script>
+/* ===== PATCH: GitHub-safe paths ===== */
+function safePath(path) {
+    return encodeURI(path);
+}
+
+
 /* ---------- REFERENCES ---------- */
 const collage = document.getElementById("collage");
 const slideshow = document.getElementById("slideshow");
@@ -274,7 +292,7 @@ function shuffle(arr) {
 let data = [];
 for (let i = 1; i <= TOTAL_IMAGES; i++) {
     data.push({
-        img: `images/img (${i}).jpg`,
+        img: safePath(`images/img (${i}).jpg`),
         text: messages[i - 1]
     });
 }
@@ -310,9 +328,9 @@ function animateCollageTile(tile) {
             tile.style.backgroundImage = `url("${randomImage.img}")`;
             tile.style.opacity = 1;
             animateCollageTile(tile);
-        }, 1500);
+        }, 2500);
 
-    }, Math.random() * 5000 + 3000); // 3–8 seconds
+    }, Math.random() * 6000 + 6000);
 }
 
 function startCollageAnimation() {
@@ -384,13 +402,14 @@ document.getElementById("prev").onclick = () => {
 
 /* ---------- START ON TAP ---------- */
 tap.addEventListener("click", () => {
-<<<<<<< HEAD
+
     audio.play().then(() => {
 
         tap.style.display = "none";
 
         collage.classList.remove("hidden");
         slideshow.classList.remove("hidden");
+        slideshow.classList.add("ready");
         messageBox.classList.remove("hidden");
         heartContainer.classList.remove("hidden");
         document.getElementById("player").classList.remove("hidden");
@@ -399,35 +418,9 @@ tap.addEventListener("click", () => {
         startCollageAnimation();
 
         setInterval(() => {
-            slides[index].classList.remove("active");
-            messageBox.classList.remove("show");
 
-            index = (index + 1) % slides.length;
+            if (slides.length === 0) return;
 
-            setTimeout(() => {
-                slides[index].classList.add("active");
-                messageBox.textContent = data[index].text;
-                messageBox.classList.add("show");
-            }, 800);
-        }, 6000);
-
-    });
-=======
-
-    // 1️⃣ FIRST AND ONLY: start audio
-    audio.play().then(() => {
-
-        // 2️⃣ AFTER audio is allowed, start everything else
-        tap.style.display = "none";
-
-        slideshow.classList.remove("hidden");
-        messageBox.classList.remove("hidden");
-        heartContainer.classList.remove("hidden");
-        document.getElementById("player").classList.remove("hidden");
-
-        startHearts();
-
-        slideshowTimer = setInterval(() => {
             slides[index].classList.remove("active");
             messageBox.classList.remove("show");
 
@@ -441,12 +434,10 @@ tap.addEventListener("click", () => {
         }, 6000);
 
     }).catch(err => {
-        console.log("Mobile blocked audio, waiting for manual play", err);
+        console.log("Audio blocked, waiting for user interaction", err);
     });
 
->>>>>>> 550205dea00f90075216fb54e122827ef0da364b
 });
-
 </script>
 
 </body>
