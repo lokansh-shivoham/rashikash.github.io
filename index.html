@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RASHIKASH</title>
 
 <style>
@@ -61,6 +62,7 @@ html, body {
     background-size: contain;
     opacity: 0;
     transition: opacity 2s ease-in-out;
+    will-change: opacity;
 }
 
 .slide.active {
@@ -272,13 +274,14 @@ const messages = [
 ];
 
 const songs = [
-    "music/music (1).mp3",
-    "music/music (2).mp3",
-    "music/music (3).mp3",
-    "music/music (4).mp3",
-    "music/music (5).mp3",
-    "music/music (6).mp3"
+    safePath("music/music (1).mp3"),
+    safePath("music/music (2).mp3"),
+    safePath("music/music (3).mp3"),
+    safePath("music/music (4).mp3"),
+    safePath("music/music (5).mp3"),
+    safePath("music/music (6).mp3")
 ];
+
 
 /* ---------- UTIL ---------- */
 function shuffle(arr) {
@@ -300,23 +303,37 @@ for (let i = 1; i <= TOTAL_IMAGES; i++) {
 shuffle(data);
 
 /* ---------- COLLAGE BUILD ---------- */
-let collageImages = [...data];
-shuffle(collageImages);
-
-const tileSize = 180;
-const tilesNeeded = Math.ceil(
-    (window.innerWidth * window.innerHeight) / (tileSize * tileSize)
-);
-
+let collageImages = [];
 let collageTiles = [];
 
-for (let i = 0; i < tilesNeeded; i++) {
-    const tile = document.createElement("div");
-    tile.className = "collage-tile";
-    tile.style.backgroundImage = `url("${collageImages[i % collageImages.length].img}")`;
-    collage.appendChild(tile);
-    collageTiles.push(tile);
+function buildCollage() {
+    collageImages = [...data];
+    shuffle(collageImages);
+
+    const tileSize = 180;
+    const tilesNeeded = Math.ceil(
+        (window.innerWidth * window.innerHeight) / (tileSize * tileSize)
+    );
+
+    collage.innerHTML = "";
+    collageTiles = [];
+
+    for (let i = 0; i < tilesNeeded; i++) {
+        const tile = document.createElement("div");
+        tile.className = "collage-tile";
+        tile.style.backgroundImage = `url("${collageImages[i % collageImages.length].img}")`;
+        collage.appendChild(tile);
+        collageTiles.push(tile);
+    }
 }
+
+window.addEventListener("resize", () => {
+    if (!collage.classList.contains("hidden")) {
+        buildCollage();
+        startCollageAnimation();
+    }
+});
+
 
 /* ---------- COLLAGE ANIMATION ---------- */
 function animateCollageTile(tile) {
@@ -337,29 +354,22 @@ function startCollageAnimation() {
     collageTiles.forEach(tile => animateCollageTile(tile));
 }
 
-/* ---------- SLIDES PRELOAD ---------- */
+/* ---------- SLIDES BUILD ---------- */
 let slides = [];
 let index = 0;
 
 data.forEach(item => {
-    const img = new Image();
-    img.src = item.img;
-
-    img.onload = () => {
-        const d = document.createElement("div");
-        d.className = "slide";
-        d.style.backgroundImage = `url("${item.img}")`;
-
-        if (slides.length === 0) {
-            d.classList.add("active");
-            messageBox.textContent = item.text;
-            messageBox.classList.add("show");
-        }
-
-        slideshow.appendChild(d);
-        slides.push(d);
-    };
+    const d = document.createElement("div");
+    d.className = "slide";
+    d.style.backgroundImage = `url("${item.img}")`;
+    slideshow.appendChild(d);
+    slides.push(d);
 });
+
+slides[0].classList.add("active");
+messageBox.textContent = data[0].text;
+messageBox.classList.add("show");
+
 
 /* ---------- HEARTS ---------- */
 const heartTypes = ["❤", "♥", "💖", "💗", "💞"];
@@ -376,7 +386,7 @@ function createHeart() {
 }
 
 function startHearts() {
-    setInterval(createHeart, 400);
+    setInterval(createHeart, 700);
 }
 
 /* ---------- MUSIC ---------- */
@@ -384,9 +394,18 @@ let currentSong = Math.floor(Math.random() * songs.length);
 audio.src = songs[currentSong];
 audio.volume = 1.0;
 
-document.getElementById("play").onclick = () => {
-    audio.paused ? audio.play() : audio.pause();
+const playBtn = document.getElementById("play");
+
+playBtn.onclick = () => {
+    if (audio.paused) {
+        audio.play();
+        playBtn.textContent = "⏸";
+    } else {
+        audio.pause();
+        playBtn.textContent = "▶";
+    }
 };
+
 
 document.getElementById("next").onclick = () => {
     currentSong = (currentSong + 1) % songs.length;
@@ -414,24 +433,32 @@ tap.addEventListener("click", () => {
         heartContainer.classList.remove("hidden");
         document.getElementById("player").classList.remove("hidden");
 
+        buildCollage();
+
         startHearts();
         startCollageAnimation();
 
-        setInterval(() => {
+        setTimeout(() => {
 
-            if (slides.length === 0) return;
+            setInterval(() => {
 
-            slides[index].classList.remove("active");
-            messageBox.classList.remove("show");
+                if (slides.length === 0) return;
 
-            index = (index + 1) % slides.length;
+                slides[index].classList.remove("active");
+                messageBox.style.opacity = 0;
 
-            setTimeout(() => {
-                slides[index].classList.add("active");
-                messageBox.textContent = data[index].text;
-                messageBox.classList.add("show");
-            }, 800);
-        }, 6000);
+                index = (index + 1) % slides.length;
+
+                setTimeout(() => {
+                    slides[index].classList.add("active");
+                    messageBox.textContent = data[index].text;
+                    messageBox.style.opacity = 1;
+                }, 800);
+
+            }, 6000);
+
+        }, 1500);
+
 
     }).catch(err => {
         console.log("Audio blocked, waiting for user interaction", err);
